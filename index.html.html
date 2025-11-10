@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Simple Website</title>
+  <style>
+    :root {
+      --mint-green: #3eb489;
+      --offwhite: #f8f8f5;
+      --dark-bg: #1c1c1c;
+      --dark-card: #2a2a2a;
+      --dark-text: #f1f1f1;
+      --light-text: #222;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: var(--offwhite);
+      color: var(--light-text);
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--mint-green), #2e8b72);
+      color: white;
+      padding: 2em 1em;
+      text-align: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      position: relative;
+    }
+
+    /* Toggle Switch */
+    .theme-switch {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .theme-switch input {
+      width: 40px;
+      height: 20px;
+      -webkit-appearance: none;
+      appearance: none;
+      background-color: #ccc;
+      outline: none;
+      border-radius: 20px;
+      position: relative;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .theme-switch input::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background-color: white;
+      border-radius: 50%;
+      top: 1px;
+      left: 1px;
+      transition: transform 0.3s;
+    }
+
+    .theme-switch input:checked {
+      background-color: var(--mint-green);
+    }
+
+    .theme-switch input:checked::before {
+      transform: translateX(20px);
+    }
+
+    nav {
+      background-color: #222;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      padding: 14px 25px;
+      display: inline-block;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    nav a:hover {
+      background-color: var(--mint-green);
+      color: #fff;
+    }
+
+    main {
+      padding: 30px;
+      max-width: 900px;
+      margin: 30px auto;
+      background: var(--offwhite);
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      transition: background-color 0.3s;
+    }
+
+    section {
+      margin-bottom: 30px;
+    }
+
+    section h2 {
+      color: var(--mint-green);
+    }
+
+    footer {
+      background-color: #222;
+      color: white;
+      text-align: center;
+      padding: 15px 0;
+      font-size: 0.9em;
+      margin-top: 40px;
+    }
+
+    /* Dark Mode */
+    body.dark {
+      background-color: var(--dark-bg);
+      color: var(--dark-text);
+    }
+
+    body.dark main {
+      background-color: var(--dark-card);
+    }
+
+    body.dark nav {
+      background-color: #111;
+    }
+
+    body.dark footer {
+      background-color: #111;
+    }
+
+    body.dark nav a:hover {
+      background-color: var(--mint-green);
+      color: #111;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="theme-switch">
+      <input type="checkbox" id="modeToggle">
+      <label for="modeToggle" style="color:white; font-size:0.9em;">Dark Mode</label>
+    </div>
+    <h1>Muhammad Bilal Ahmed</h1>
+    <p>Welcome to my website!</p>
+    <p>Feel free to use the switch in the top left to swap to dark mode, if it makes you feel more comfortable!</p>
+
+  </header>
+
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#about">About</a>
+    <a href="#achievements">Achievements</a>
+    <a href="#contact">Contact</a>
+  </nav>
+
+  <main>
+    <section id="home">
+      <h2>Home</h2>
+      <p>Welcome! My name is Bilal, and I am currently a high school senior in The Wellspring Schools. This website was built to show my ability, achievements, and my contact information. I was born in New York, but my roots stem from Pakistan. Currently, I am aspiring to be a structural engineer in the future. A quote that represents me is one by Henry Ford, where he says "Whether you think you can or think you can't, you're right!"</p>
+    </section>
+
+    <section id="about">
+      <h2>About</h2>
+      <p>As I stated before, I am aspiring to be a structural engineer in the future. In order to do that, I plan to get a B.S. in Civil Engineering with a structural engineering focus. Something I like to do in my free time is play around with 3-D modeling apps like blender. In my free time, I also visit project sites with a professional architect to get a feel of what I may be doing in the future. I was born in New York, but my family was originally from Pakistan. In pre-k, I attended an insitution that taught sign language. Soon after, I was admitted into The Wellspring Schools in Hollis, NY, where I remained for the entirety of my elementary, middle, and high school years.</p>
+    </section>
+
+    <section id="achievements">
+      <h2>Achievements</h2>
+      <ul>
+        <li> Participated in a competition called MIST, where I workes as a coordinator managing a significant portion of the team</li>
+        <li> Assisted a professional architect of 20+ years, where I visited project sites and sat alongside him in client visits</li>
+        <li> Have over 40+ hours of teaching experience, teaching kids in the range of 4-16</li>
+        <li> Have over 20+ hours of community service, where I volunteered at my local mosque for a variety of tasks</li>
+      </ul>
+    </section>
+
+    <section id="contact">
+      <h2>Contact</h2>
+      <p>Feel free to email me at <strong>muhammad.bilal.ahmed@nycmc.me</strong></p>
+      <p>Also, feel free to reach out to me in LinkedIn at <strong>www.linkedin.com/in/muhammad-ahmed-680984397</strong></p>
+    </section>
+  </main>
+
+  <footer>
+    <p> 2025 My Simple Website | Designed in HTML & CSS</p>
+  </footer>
+
+  <script>
+    const toggle = document.getElementById('modeToggle');
+    toggle.addEventListener('change', () => {
+      document.body.classList.toggle('dark', toggle.checked);
+    });
+  </script>
+</body>
+</html>
