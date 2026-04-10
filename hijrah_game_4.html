@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>The Great Hijrah Quest</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+        }
+
+        #game-container {
+            position: relative;
+            width: min(100vw, 100vh * 8 / 5, 800px);
+            height: min(100vw * 5 / 8, 100vh, 500px);
+            background: #87CEEB;
+            border: 4px solid #333;
+            image-rendering: pixelated;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        @media (min-width: 800px) {
+            #game-container {
+                border: 8px solid #333;
+            }
+        }
+
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: pan-y;
+        }
+
+        #ui-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 180px;
+            background: rgba(255, 255, 255, 0.95);
+            border-top: 4px solid #000;
+            color: #000;
+            padding: 15px;
+            box-sizing: border-box;
+            font-size: 11px;
+            line-height: 1.6;
+            display: none;
+            z-index: 100;
+        }
+
+        .menu-option {
+            cursor: pointer;
+            padding: 10px;
+            margin-bottom: 5px;
+            border: 2px solid #000;
+            background: #fff;
+            text-align: center;
+            transition: background 0.1s;
+        }
+
+        .menu-option:hover {
+            background: #e0f8cf;
+        }
+
+        #status-bar {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .status-box {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px;
+            font-size: 9px;
+            border-radius: 4px;
+            border: 2px solid #555;
+        }
+
+        #objective-tracker {
+            background: rgba(45, 90, 39, 0.9);
+            color: #ffd700;
+            padding: 10px;
+            font-size: 9px;
+            border-radius: 4px;
+            border: 2px solid #ffd700;
+            max-width: 250px;
+            line-height: 1.4;
+        }
+
+        #stealth-meter {
+            padding: 6px;
+            border-radius: 2px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .stealth-safe {
+            background: #2d5a27;
+            color: #fff;
+        }
+
+        .stealth-danger {
+            background: #aa0000;
+            color: #fff;
+        }
+
+        .stealth-alert {
+            background: #ff9900;
+            color: #000;
+            animation: blink 0.5s infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .btn {
+            background: #fff;
+            color: #000;
+            padding: 12px 24px;
+            border: 4px solid #000;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            transition: background 0.2s;
+            margin-top: 15px;
+        }
+
+        .btn:hover {
+            background: #ccc;
+        }
+
+        .screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #e0f8cf;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #081820;
+            text-align: center;
+            z-index: 50;
+        }
+
+        #game-over-screen {
+            background: #1a1a1a;
+            color: #ff3333;
+            display: none;
+        }
+
+        #instructions-screen {
+            display: none;
+            padding: 0 40px;
+            background: #2b4c59;
+            color: #fff;
+        }
+
+        .controls-hint {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 8px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 12px;
+            line-height: 1.8;
+            border: 2px solid #555;
+            border-radius: 4px;
+        }
+
+        #warning-label {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 0, 0, 0.9);
+            color: white;
+            padding: 12px 20px;
+            font-size: 11px;
+            border: 4px solid white;
+            display: none;
+            z-index: 20;
+            animation: blink 0.2s infinite;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="game-container">
+
+        <div id="start-screen" class="screen-overlay">
+            <h1 class="text-2xl mb-6 text-green-800">THE GREAT HIJRAH</h1>
+            <p class="text-[10px] mb-6">A Historical Quest</p>
+            <button class="btn" onclick="showPlatformSelection()">Play Game</button>
+        </div>
+
+        <div id="platform-screen" class="screen-overlay hidden">
+            <h1 class="text-xl mb-6 text-yellow-300">SELECT PLATFORM</h1>
+            <button class="btn w-64 mb-4" onclick="selectPlatform('mobile')">Mobile (Phone/Tablet)</button>
+            <button class="btn w-64" onclick="selectPlatform('computer')">Computer</button>
+        </div>
+
+        <div id="instructions-screen" class="screen-overlay">
+            <h1 class="text-xl mb-6 text-yellow-300">THE DIRECTIONS</h1>
+            <p class="text-[9px] mb-4 leading-loose text-left w-full max-w-lg">
+                You are on the historic Hijrah (migration) alongside the Prophet Muhammad (PBUH).
+            </p>
+            <p class="text-[9px] mb-4 leading-loose text-left w-full max-w-lg">
+                Your goal is to reach Madinah safely. You must constantly watch out for Quraysh scouts and random desert
+                bandits approaching from behind!
+            </p>
+            <p id="instruction-controls"
+                class="text-[9px] mb-8 leading-loose text-center w-full max-w-lg text-yellow-100 bg-black/40 p-4 border-2 border-yellow-300">
+                LEFT/RIGHT ARROWS: Move<br><br>
+                H KEY: Hide (Stay hidden when warned!)
+            </p>
+            <button class="btn" onclick="startGame()">Begin Journey</button>
+        </div>
+
+        <div id="game-over-screen" class="screen-overlay">
+            <h1 class="text-2xl mb-6">CAUGHT!</h1>
+            <p id="game-over-reason" class="text-[9px] mb-8 leading-loose text-white px-12 max-w-lg">A scout has spotted
+                you.</p>
+            <button class="btn" onclick="resetGame()">Try Again</button>
+        </div>
+
+        <div id="victory-screen" class="screen-overlay" style="display: none; background: #2b4c59; color: #fff;">
+            <h1 class="text-2xl mb-6 text-yellow-300">ALHAMDULILLAH</h1>
+            <p class="text-[12px] mb-4 text-white">The Hijrah is complete!</p>
+            <p class="text-[9px] mb-8 leading-loose text-white px-12 max-w-lg">Thank you for playing "The Great Hijrah
+                Quest".</p>
+            <button class="btn" onclick="resetGame()">Play Again</button>
+        </div>
+
+        <div id="warning-label">BANDITS APPROACHING! HIDE (H) IMMEDIATELY!</div>
+
+        <canvas id="canvas" width="800" height="500"></canvas>
+
+        <div id="status-bar">
+            <div class="status-box">Day: <span id="day-count">1</span> | Loc: <span id="loc-name">Makkah</span></div>
+            <div id="objective-tracker">OBJECTIVE: Escape the Assassins</div>
+            <div id="stealth-meter" class="stealth-danger">VISIBLE</div>
+        </div>
+
+        <div class="controls-hint text-center">ARROWS: MOVE<br><br>H: HIDE</div>
+
+        <div id="mobile-controls" style="display: none; position: absolute; bottom: 10px; left: 0; width: 100%; z-index: 90; justify-content: space-between; padding: 0 10px; box-sizing: border-box; pointer-events: none;">
+            <div style="display: flex; gap: 5px;">
+                <button id="btn-left" class="btn" style="padding: 10px; font-size: 12px; margin: 0; width: 50px; pointer-events: auto;">&lt;</button>
+                <button id="btn-right" class="btn" style="padding: 10px; font-size: 12px; margin: 0; width: 50px; pointer-events: auto;">&gt;</button>
+            </div>
+            <div>
+                <button id="btn-hide" class="btn" style="padding: 10px 15px; font-size: 12px; margin: 0; pointer-events: auto;">HIDE</button>
+            </div>
+        </div>
+
+        <div id="ui-overlay">
+            <div id="dialogue-text" class="mb-4"></div>
+            <div id="options-container" class="mt-2 grid grid-cols-2 gap-3"></div>
+        </div>
+    </div>
+
+    <script>
+        const gameCanvas = document.getElementById('canvas');
+        const ctx = gameCanvas.getContext('2d');
+        const ui = document.getElementById('ui-overlay');
+        const dialogueText = document.getElementById('dialogue-text');
+        const optionsContainer = document.getElementById('options-container');
+        const locName = document.getElementById('loc-name');
+        const stealthMeter = document.getElementById('stealth-meter');
+        const objectiveTracker = document.getElementById('objective-tracker');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const warningLabel = document.getElementById('warning-label');
+
+        const MAP_WIDTH = 35000;
+        const GROUND_Y = 400;
+
+        const colors = {
+            ' ': null,
+            'K': '#000000', // Black
+            'W': '#FFFFFF', // White
+            'S': '#fce2c4', // Skin Light
+            'R': '#ff3333', // Red 
+            'G': '#2d5a27', // Green
+            'B': '#8b4513', // Brown
+            'D': '#1a1005', // Dark Skin/Hair
+            'Y': '#ffd700', // Gold/Yellow
+            'T': '#e0f8cf', // Tan
+            'P': '#aa0000', // Purple/Dark Red
+            'C': '#c2b280', // Light Camel
+            'X': '#555555'  // Gray Rock
+        };
+
+        const spriteData = {
+            // -- PLAYER FOOT --
+            player_walk1: [
+                "    WWWWWW    ",
+                "    SWWWWS    ",
+                "    SSSDSS    ",
+                "     SSSS     ",
+                "    WWWWWW    ",
+                "   WWWWWWWW   ",
+                "   WWWWWWWW   ",
+                "   W WWWW W   ",
+                "   W WWWW W   ",
+                "     WWWW     ",
+                "     WWWW     ",
+                "      WW      ",
+                "     S  S     ",
+                "    SS  SS    "
+            ],
+            player_walk2: [
+                "    WWWWWW    ",
+                "    SWWWWS    ",
+                "    SSSDSS    ",
+                "     SSSS     ",
+                "    WWWWWW    ",
+                "   WWWWWWWW   ",
+                "   WWWWWWWW   ",
+                "   W WWWW W   ",
+                "   W WWWW W   ",
+                "     WWWW     ",
+                "     WWWW     ",
+                "      WW      ",
+                "      SS      ",
+                "      SS      "
+            ],
+            // -- PLAYER CAMEL --
+            player_camel_walk1: [
+                "      WWWWWW      ",
+                "      SWWWWS      ",
+                "      SSSDSS      ",
+                "       SSSS       ",
+                "   CC WWWWWW      ",
+                "   CCCCWWWWWW     ",
+                "    CCWWWWWWPW    ",
+                "     CCCCCCCWPW   ",
+                "   CCCCCCCCCC     ",
+                "  CCCCCCCCCCCCC   ",
+                " CCCCCCCCCCCCCCC  ",
+                " CC   CCC    CCC  ",
+                "      CCC     CC  ",
+                "      C C     C C ",
+                "     DD DD   DD DD"
+            ],
+            player_camel_walk2: [
+                "      WWWWWW      ",
+                "      SWWWWS      ",
+                "      SSSDSS      ",
+                "       SSSS       ",
+                "   CC WWWWWW      ",
+                "   CCCCWWWWWW     ",
+                "    CCWWWWWWPW    ",
+                "     CCCCCCCWPW   ",
+                "   CCCCCCCCCC     ",
+                "  CCCCCCCCCCCCC   ",
+                " CCCCCCCCCCCCCCC  ",
+                " CC   CCC    CCC  ",
+                "      CCC     CC  ",
+                "       CC     CC  ",
+                "       DD     DD  "
+            ],
+            // -- ENEMY FOOT --
+            enemy_walk1: [
+                "    RWWWWW    ",
+                "    SWWWWS    ",
+                "    SSKSS     ",
+                "     SSSS     ",
+                "    BBBBBB    ",
+                "   BBBBBBBB   ",
+                "   BBKBBBKD   ",
+                "   DKBBBBBK   ",
+                "  KK BBBB KK  ",
+                "  KK BBBB KK  ",
+                "     BBBB     ",
+                "     BBBB     ",
+                "      BB      ",
+                "     S  S     ",
+                "    SS  SS    "
+            ],
+            enemy_walk2: [
+                "    RWWWWW    ",
+                "    SWWWWS    ",
+                "    SSKSS     ",
+                "     SSSS     ",
+                "    BBBBBB    ",
+                "   BBBBBBBB   ",
+                "   BBKBBBKD   ",
+                "   DKBBBBBK   ",
+                "  KK BBBB KK  ",
+                "  KK BBBB KK  ",
+                "     BBBB     ",
+                "     BBBB     ",
+                "      BB      ",
+                "      SS      ",
+                "      SS      "
+            ],
+            // -- HORSEMAN --
+            horseman_walk1: [
+                "    RWWWWW        ",
+                "    SWWWWS        ",
+                "    SSKSS         ",
+                "   KSSSS          ",
+                "   KKBBBBB        ",
+                "    KBBBBBB       ",
+                "  KKWBBBBBBW      ",
+                " KKKWBBBBBBW      ",
+                "      WWWW        ",
+                " KKKKKWWWWKKKKK   ",
+                "KKKKKKKKKKKKKKKK  ",
+                "KK  KKKKKK    KKK ",
+                "KK  KK  KK     KK ",
+                "DD  DD  DD     DD "
+            ],
+            horseman_walk2: [
+                "     RWWWWW       ",
+                "     SWWWWS       ",
+                "     SSKSS        ",
+                "    KSSSS         ",
+                "    KKBBBBB       ",
+                "     KBBBBBB      ",
+                "   KKWBBBBBBW     ",
+                "  KKKWBBBBBBW     ",
+                "       WWWW       ",
+                "  KKKKKWWWWKKKKK  ",
+                " KKKKKKKKKKKKKKKK ",
+                " KK  KKKKKK    KKK",
+                "  KK  KK  KK    KK",
+                "  DD  DD  DD    DD"
+            ],
+            // -- CHECKPOINT PROPS --
+            abu_bakr: [
+                "    WWWWWW    ",
+                "    SWWWWS    ",
+                "    SSSDSS    ",
+                "     SSSS     ",
+                "    WWWWWW    ",
+                "   WWWWWWWW   ",
+                "   WWWWWWWW   ",
+                "     WWWW     ",
+                "     WWWW     ",
+                "      WW      ",
+                "      SS      ",
+                "      SS      "
+            ],
+            camel_idle: [
+                "   CC     ",
+                "   CCCC   ",
+                "    CC    ",
+                "  CCCCCC  ",
+                " CCCCCCCC ",
+                " CCCCCCCC ",
+                " CCC  CCC ",
+                " CC    CC ",
+                " C      C ",
+                " DD    DD "
+            ]
+        };
+
+        let gameState = 'START';
+        let player = {
+            x: 50,
+            y: GROUND_Y - 42,
+            width: 42,
+            speed: 5,
+            isHidden: false,
+            mounted: false
+        };
+        let cameraOffset = 0;
+        let day = 1;
+        let isPaused = false;
+        let enemies = [];
+        let storedEnemies = [];
+        let hidingSpots = [];
+        let interactionActive = false;
+        let scoutsActive = true;
+        let isAmbushed = false;
+        let currentDifficulty = 1.0;
+
+        let rearPatrolActive = false;
+        let rearPatrolEnemies = [];
+        let banditTimer = 0;
+
+        let suraqaChasing = false;
+        let suraqaEnemy = null;
+        let isMobile = false;
+
+        function showPlatformSelection() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('platform-screen').classList.remove('hidden');
+            document.getElementById('platform-screen').style.display = 'flex';
+        }
+
+        function selectPlatform(platform) {
+            isMobile = (platform === 'mobile');
+            document.getElementById('platform-screen').classList.add('hidden');
+            document.getElementById('platform-screen').style.display = 'none';
+            showInstructions();
+        }
+
+        function showInstructions() {
+            const ctrlP = document.getElementById('instruction-controls');
+            if (isMobile) {
+                ctrlP.innerHTML = "ON-SCREEN BUTTONS: Move Left/Right<br><br>HIDE BUTTON: Hide (Stay hidden when warned!)";
+                document.querySelector('.controls-hint').innerHTML = "BUTTONS: MOVE<br><br>HIDE";
+                setupMobileControls();
+            } else {
+                ctrlP.innerHTML = "LEFT/RIGHT ARROWS: Move<br><br>H KEY: Hide (Stay hidden when warned!)";
+                document.querySelector('.controls-hint').innerHTML = "ARROWS: MOVE<br><br>H: HIDE";
+            }
+            document.getElementById('instructions-screen').style.display = 'flex';
+        }
+
+        function setupMobileControls() {
+            const btnLeft = document.getElementById('btn-left');
+            const btnRight = document.getElementById('btn-right');
+            const btnHide = document.getElementById('btn-hide');
+
+            const addTouch = (btn, code) => {
+                const press = (e) => { if (e.cancelable) e.preventDefault(); keys[code] = true; };
+                const release = (e) => { if (e.cancelable) e.preventDefault(); keys[code] = false; };
+                
+                btn.addEventListener('touchstart', press, {passive: false});
+                btn.addEventListener('mousedown', press);
+                
+                btn.addEventListener('touchend', release);
+                btn.addEventListener('touchcancel', release);
+                btn.addEventListener('mouseup', release);
+                btn.addEventListener('mouseleave', release);
+            };
+
+            addTouch(btnLeft, 'ArrowLeft');
+            addTouch(btnRight, 'ArrowRight');
+
+            const hidePress = (e) => {
+                if (e.cancelable) e.preventDefault();
+                keys['KeyH'] = true;
+                if (!isPaused && !isAmbushed && !suraqaChasing && gameState === 'PLAYING') {
+                    const nearRock = hidingSpots.some(s => player.x > s.x - 40 && player.x < s.x + 130);
+                    if (nearRock) {
+                        player.isHidden = !player.isHidden;
+                    } else {
+                        player.isHidden = false;
+                    }
+                }
+            };
+            const hideRelease = (e) => { if (e.cancelable) e.preventDefault(); keys['KeyH'] = false; };
+
+            btnHide.addEventListener('touchstart', hidePress, {passive: false});
+            btnHide.addEventListener('mousedown', hidePress);
+
+            btnHide.addEventListener('touchend', hideRelease);
+            btnHide.addEventListener('touchcancel', hideRelease);
+            btnHide.addEventListener('mouseup', hideRelease);
+            btnHide.addEventListener('mouseleave', hideRelease);
+        }
+
+        function drawSprite(spriteKey, x, y, flip = false) {
+            const p = spriteData[spriteKey];
+            if (!p) return;
+            const scale = 3;
+            ctx.save();
+            ctx.translate(x, y);
+            if (flip) {
+                ctx.scale(-1, 1);
+                ctx.translate(-(p[0].length * scale), 0);
+            }
+            if (player.isHidden && spriteKey.startsWith('player')) {
+                ctx.globalAlpha = 0.4;
+            }
+            for (let row = 0; row < p.length; row++) {
+                for (let col = 0; col < p[row].length; col++) {
+                    const ch = p[row][col];
+                    if (colors[ch]) {
+                        ctx.fillStyle = colors[ch];
+                        ctx.fillRect(col * scale, row * scale, scale, scale);
+                    }
+                }
+            }
+            ctx.restore();
+        }
+
+        function drawDunes() {
+            ctx.fillStyle = '#dbb388'; // Slightly darker sand for dunes
+            ctx.beginPath();
+            let startI = Math.floor(cameraOffset / 600) * 600 - 600;
+            if (startI < 0) startI = 0;
+            let endI = cameraOffset + 1200;
+            if (endI > MAP_WIDTH) endI = MAP_WIDTH;
+
+            ctx.moveTo(startI, GROUND_Y);
+            for (let i = startI; i < endI; i += 600) {
+                ctx.quadraticCurveTo(i + 300, GROUND_Y - 80, i + 600, GROUND_Y);
+            }
+            ctx.lineTo(endI, 500);
+            ctx.lineTo(startI, 500);
+            ctx.fill();
+
+            // Lighter front sand
+            ctx.fillStyle = '#edc9af';
+            ctx.beginPath();
+            startI = Math.floor(cameraOffset / 900) * 900 - 900;
+            if (startI < 0) startI = 0;
+            endI = cameraOffset + 1500;
+            if (endI > MAP_WIDTH) endI = MAP_WIDTH;
+
+            ctx.moveTo(startI, GROUND_Y);
+            for (let i = startI; i < endI; i += 900) {
+                ctx.quadraticCurveTo(i + 450, GROUND_Y - 30, i + 900, GROUND_Y);
+            }
+            ctx.lineTo(endI, 500);
+            ctx.lineTo(startI, 500);
+            ctx.fill();
+        }
+
+        function drawMakkah() {
+            // Only draw Makkah buildings in the first 2500 pixels
+            if (cameraOffset > 2500) return;
+
+            ctx.fillStyle = '#bfa58a';
+            for (let i = -200; i < 2000; i += 300) {
+                // Background distant houses
+                ctx.fillRect(i, GROUND_Y - 100, 150, 100);
+                ctx.fillStyle = '#111'; // Windows
+                ctx.fillRect(i + 30, GROUND_Y - 80, 20, 20);
+                ctx.fillRect(i + 100, GROUND_Y - 80, 20, 20);
+                ctx.fillStyle = '#a68f77';
+            }
+            // Draw Kaaba far left
+            ctx.fillStyle = '#111';
+            ctx.fillRect(50, GROUND_Y - 160, 120, 160);
+            ctx.fillStyle = '#ffd700'; // Gold band
+            ctx.fillRect(50, GROUND_Y - 140, 120, 15);
+        }
+
+        function drawHidingSpot(x, y) {
+            ctx.fillStyle = '#5c5246'; // Darker realistic rock
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + 20, y - 50);
+            ctx.lineTo(x + 50, y - 80);
+            ctx.lineTo(x + 90, y - 60);
+            ctx.lineTo(x + 130, y);
+            ctx.fill();
+
+            // Highlight
+            ctx.fillStyle = '#7a6f61';
+            ctx.beginPath();
+            ctx.moveTo(x + 20, y);
+            ctx.lineTo(x + 40, y - 50);
+            ctx.lineTo(x + 80, y - 30);
+            ctx.lineTo(x + 100, y);
+            ctx.fill();
+        }
+
+        function drawCave(x, y) {
+            ctx.fillStyle = '#4a4135';
+            ctx.beginPath();
+            ctx.moveTo(x - 80, y);
+            ctx.lineTo(x + 50, y - 200); // Taller mountain
+            ctx.lineTo(x + 150, y - 180);
+            ctx.lineTo(x + 250, y);
+            ctx.fill();
+            ctx.fillStyle = '#5e5344';
+            ctx.beginPath();
+            ctx.moveTo(x - 30, y);
+            ctx.lineTo(x + 60, y - 150);
+            ctx.lineTo(x + 180, y);
+            ctx.fill();
+
+            // Cave Opening
+            ctx.fillStyle = '#0a0a0a';
+            ctx.beginPath();
+            ctx.arc(x + 70, y, 60, Math.PI, 0);
+            ctx.fill();
+        }
+
+        function drawTent(x, y) {
+            // Bedouin dark woven hair tent (Bayt al-Sha'ar)
+            ctx.fillStyle = '#2c251d';
+            ctx.beginPath();
+            ctx.moveTo(x - 40, y);
+            ctx.lineTo(x - 20, y - 80);
+            ctx.lineTo(x + 160, y - 80);
+            ctx.lineTo(x + 180, y);
+            ctx.fill();
+
+            // Center sag detail
+            ctx.fillStyle = '#1f1a14';
+            ctx.beginPath();
+            ctx.moveTo(x - 20, y - 80);
+            ctx.lineTo(x + 160, y - 80);
+            ctx.lineTo(x + 180, y - 70);
+            ctx.quadraticCurveTo(x + 70, y - 50, x - 40, y - 70);
+            ctx.fill();
+
+            // Vertical Center poles
+            ctx.fillStyle = '#5c4033';
+            ctx.fillRect(x + 20, y - 90, 4, 90);
+            ctx.fillRect(x + 70, y - 105, 4, 105);
+            ctx.fillRect(x + 120, y - 90, 4, 90);
+
+            // Open hanging flap
+            ctx.fillStyle = '#3e2a1b';
+            ctx.beginPath();
+            ctx.moveTo(x + 50, y);
+            ctx.lineTo(x + 60, y - 50);
+            ctx.lineTo(x + 80, y - 50);
+            ctx.lineTo(x + 90, y);
+            ctx.fill();
+
+            // Tension Ropes
+            ctx.strokeStyle = '#aaa';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(x - 40, y); ctx.lineTo(x - 80, y + 40); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x - 20, y - 80); ctx.lineTo(x - 70, y); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x + 160, y - 80); ctx.lineTo(x + 210, y); ctx.stroke();
+        }
+
+        function drawPalmTree(x, y) {
+            ctx.fillStyle = '#5c3a21'; // Textured trunk
+            ctx.fillRect(x + 20, y - 120, 14, 120);
+
+            ctx.fillStyle = '#2d5a27';
+            ctx.beginPath();
+            ctx.moveTo(x + 27, y - 110);
+            ctx.quadraticCurveTo(x - 30, y - 140, x - 10, y - 80);
+            ctx.moveTo(x + 27, y - 110);
+            ctx.quadraticCurveTo(x + 80, y - 140, x + 60, y - 80);
+            ctx.moveTo(x + 27, y - 110);
+            ctx.quadraticCurveTo(x + 27, y - 170, x - 20, y - 130);
+            ctx.moveTo(x + 27, y - 110);
+            ctx.quadraticCurveTo(x + 27, y - 170, x + 70, y - 130);
+            ctx.fill();
+        }
+
+        function drawVillage(x, y) {
+            // Left house
+            ctx.fillStyle = '#d4c498';
+            ctx.fillRect(x - 90, y - 60, 80, 60);
+            ctx.fillStyle = '#bfa58a';
+            ctx.fillRect(x - 100, y - 70, 100, 10);
+            ctx.fillStyle = '#111';
+            ctx.fillRect(x - 60, y - 30, 20, 30);
+            ctx.fillRect(x - 80, y - 40, 10, 10);
+
+            // Right house
+            ctx.fillStyle = '#c2b280';
+            ctx.fillRect(x + 180, y - 70, 70, 70);
+            ctx.fillStyle = '#a68f77';
+            ctx.fillRect(x + 170, y - 80, 90, 10);
+            ctx.fillStyle = '#111';
+            ctx.fillRect(x + 190, y - 40, 25, 40);
+            ctx.fillRect(x + 225, y - 50, 15, 15);
+        }
+
+        function drawAbuBakrHouse(x, y) {
+            ctx.fillStyle = '#c2b280';
+            ctx.fillRect(x - 60, y - 100, 120, 100);
+
+            // Slate roof
+            ctx.fillStyle = '#a68f77';
+            ctx.fillRect(x - 70, y - 110, 140, 10);
+
+            // Door
+            ctx.fillStyle = '#111';
+            ctx.fillRect(x - 15, y - 45, 30, 45);
+
+            // Lit Windows (Assuming they just arrived to a waiting Abu Bakr)
+            ctx.fillStyle = '#e5bba1';
+            ctx.fillRect(x - 45, y - 70, 20, 20);
+            ctx.fillRect(x + 25, y - 70, 20, 20);
+
+            // Crossbars on windows
+            ctx.fillStyle = '#332';
+            ctx.fillRect(x - 36, y - 70, 2, 20);
+            ctx.fillRect(x + 34, y - 70, 2, 20);
+        }
+
+        function drawMosque(x, y) {
+            // Main structure
+            ctx.fillStyle = '#f0e6d2';
+            ctx.fillRect(x, y - 100, 160, 100);
+
+            // Dome
+            ctx.fillStyle = '#2d5a27'; // Early Islamic Green
+            ctx.beginPath();
+            ctx.arc(x + 80, y - 100, 50, Math.PI, 0);
+            ctx.fill();
+
+            // Minaret Right
+            ctx.fillStyle = '#e6dbc4';
+            ctx.fillRect(x + 140, y - 150, 20, 150);
+            ctx.fillStyle = '#2d5a27';
+            ctx.beginPath();
+            ctx.moveTo(x + 135, y - 150);
+            ctx.lineTo(x + 150, y - 180);
+            ctx.lineTo(x + 165, y - 150);
+            ctx.fill();
+
+            // Doors
+            ctx.fillStyle = '#111';
+            ctx.beginPath();
+            ctx.arc(x + 80, y - 40, 25, Math.PI, 0);
+            ctx.fill();
+            ctx.fillRect(x + 55, y - 40, 50, 40);
+        }
+
+        const events = [
+            {
+                x: 500, id: 'HOUSE_DEPARTURE', triggered: false, nextObj: "Meet Abu Bakr", text: "The Quraysh assassins have surrounded the house, waiting to strike.", options: [
+                    { text: "Recite Yasin & Throw Dust", result: 'CONTINUE', msg: "Allah blinded them temporarily. You safely passed right through!" },
+                    { text: "Attempt to fight", result: 'AMBUSH', msg: "You are severely outnumbered! They raise the alarm!" }
+                ]
+            },
+            {
+                x: 3000, id: 'MEET_ABU_BAKR', triggered: false, nextObj: "Reach Mount Thawr on Foot", text: "You arrive at Abu Bakr's house under the cover of darkness. It is time.", options: [
+                    { text: "Walk down south", result: 'CONTINUE', msg: "You both leave on foot toward the rugged southern mountains, avoiding the main trail to confuse trackers." }
+                ]
+            },
+            {
+                x: 8000, id: 'CAVE_THAWR', triggered: false, nextObj: "Meet the Guide Outside", type: 'CAVE', text: "You reach Mount Thawr on foot. Abu Bakr clears the cave and spots snake holes.", options: [
+                    { text: "Tear Cloth to Plug Holes", result: 'CAVE_SAFE', msg: "He plugs them, but is bitten by a hidden snake! The Prophet (PBUH) cures him wondrously." },
+                    { text: "Ignore the Holes", result: 'AMBUSH', msg: "A snake startles you, creating noise that alerts nearby trackers!" }
+                ]
+            },
+            {
+                x: 16000, id: 'UMM_MABAD', triggered: false, nextObj: "Beware of Bounty Hunters", type: 'TENT', text: "Exhausted, you find the isolated tent of Umm Ma'bad. She has a frail, milkless sheep.", options: [
+                    { text: "Ask to Milk the Sheep", result: 'CONTINUE', msg: "By a miracle, the udder flows with abundant milk for everyone! You rest and ride on." },
+                    { text: "Keep Pushing Unfed", result: 'HARDER', msg: "Hunger slows you down significantly in the blistering sand." }
+                ]
+            },
+            {
+                x: 20000, id: 'SURAQA_START', triggered: false, nextObj: "Outrun Suraqa!", text: "Suraqa bin Malik has spotted you from afar! He is spurring his fierce horse towards you!", options: [
+                    { text: "Spur the Camel & Run!", result: 'START_SURAQA_CHASE', msg: "You spur the camel forward to outrun the bounty hunter!" }
+                ]
+            },
+            {
+                x: 22000, id: 'SURAQA_DECISION', triggered: false, nextObj: "Bypass Buraida's Men", text: "You can hear Suraqa's horse breathing down your neck! He is too fast!", options: [
+                    { text: "Make Dua for Protection", result: 'SURAQA_SAFE', msg: "You make Dua. His horse's legs instantly sink deep into the hard rock! Terrified, he promises to misdirect others." },
+                    { text: "Keep Running Fast", result: 'SURAQA_CATCHES', msg: "You spur the camel to run faster, but Suraqa's fierce horse easily overtakes you!" }
+                ]
+            },
+            {
+                x: 26000, id: 'BURAIDA', triggered: false, nextObj: "Reach Quba safely", text: "Buraida Al-Aslami and his 70 men block your path! They are also after the bounty.", options: [
+                    { text: "Speak to Him Gently", result: 'CONTINUE', msg: "Touched by the words, Buraida and his 70 men accept Islam! He uses his turban as a flag of peace." },
+                    { text: "Attempt to Flee", result: 'AMBUSH', msg: "You cannot outrun 70 armed men. They surround you." }
+                ]
+            },
+            {
+                x: 32000, id: 'QUBA', triggered: false, nextObj: "Travel into Madinah", text: "You have arrived at Quba! The people are overjoyed to see you.", options: [
+                    { text: "Stop and Build a Masjid", result: 'DISMOUNT_REST', msg: "You dismount and spend days here building Masjid Quba, the first mosque in Islam." },
+                    { text: "Rush into Madinah", result: 'AMBUSH', msg: "Rushing recklessly alerts remaining scouts hiding in the outskirts." }
+                ]
+            },
+            {
+                x: 33000, id: 'LEAVE_QUBA', triggered: false, nextObj: "Let the camel choose the spot", text: "It is time to enter the heart of Madinah. The Ansar await.", options: [
+                    { text: "Mount the Camel", result: 'MOUNT', msg: "You remount the camel. The crowd gathers in Madinah, hoping you stay with them." }
+                ]
+            },
+            {
+                x: 34500, id: 'WIN', triggered: false, type: 'WIN', text: "In Madinah, everyone invites you. The Prophet (PBUH) says: 'Let the camel go its way, for she is under the command of Allah.'", options: [
+                    { text: "Let the Camel Kneel", result: 'VICTORY', msg: "The camel kneels! This is the site of Al-Masjid an-Nabawi. The Hijrah is complete!" }
+                ]
+            }
+        ];
+
+        function startGame() {
+            document.getElementById('instructions-screen').style.display = 'none';
+            if (isMobile) {
+                document.getElementById('mobile-controls').style.display = 'flex';
+            }
+            gameState = 'PLAYING';
+            spawnHidingSpots();
+            spawnEnemies(1.5); // Make scouts visibly faster
+            requestAnimationFrame(gameLoop);
+        }
+
+        function triggerGameOver(reason) {
+            isPaused = true;
+            gameState = 'GAME_OVER';
+            document.getElementById('game-over-reason').innerText = reason;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        function triggerVictory() {
+            isPaused = true;
+            gameState = 'VICTORY';
+            document.getElementById('victory-screen').style.display = 'flex';
+        }
+
+        function spawnHidingSpots() {
+            hidingSpots = [];
+            // Spawn hiding spots consistently throughout the entire map
+            for (let i = 200; i < MAP_WIDTH - 600; i += (250 + Math.random() * 200)) {
+                // Only avoid spawning exactly over an interactive event
+                const onEvent = events.some(ev => Math.abs(i - ev.x) < 180 && !['CAVE_THAWR', 'UMM_MABAD', 'WIN'].includes(ev.id));
+                if (onEvent) continue;
+                hidingSpots.push({ x: i, y: GROUND_Y });
+            }
+        }
+
+        function spawnEnemies(speedMult) {
+            enemies = [];
+            currentDifficulty = speedMult;
+            for (let i = 1200; i < MAP_WIDTH - 1500; i += 900) {
+                if (i > 31000) continue; // Safe zone near Quba and Madinah
+                const nearEvent = events.some(ev => Math.abs(i - ev.x) < 800);
+                if (nearEvent) continue;
+
+                enemies.push({
+                    x: i,
+                    y: GROUND_Y - 45,
+                    speed: (1.8 + Math.random() * 1.2) * speedMult, // Made faster
+                    range: 500,
+                    startPos: i,
+                    dir: 1
+                });
+            }
+        }
+
+        function startRandomEncounter() {
+            rearPatrolActive = true;
+            storedEnemies = [...enemies];
+            enemies = [];
+
+            const rand = Math.random();
+            if (rand < 0.33) {
+                // Bounty Hunter
+                warningLabel.innerText = "A BOUNTY HUNTER IS ON YOUR TRAIL! HIDE!";
+                warningLabel.style.display = 'block';
+                rearPatrolEnemies.push({
+                    type: 'horseman',
+                    x: cameraOffset - 450,
+                    y: GROUND_Y - 42,
+                    speed: player.speed + 1.2
+                });
+            } else if (rand < 0.66) {
+                // Scout Horde
+                warningLabel.innerText = "QURAYSH SCOUT HORDE APPROACHING! HIDE!";
+                warningLabel.style.display = 'block';
+                for (let i = 0; i < 5; i++) {
+                    rearPatrolEnemies.push({
+                        type: 'enemy',
+                        x: cameraOffset - (i * 60) - 450, // Spread out horde
+                        y: GROUND_Y - 45,
+                        speed: player.speed + 0.6
+                    });
+                }
+            } else {
+                // Desert Bandits
+                warningLabel.innerText = "DESERT BANDITS ON HORSEBACK APPROACHING! HIDE!";
+                warningLabel.style.display = 'block';
+                const count = Math.floor(Math.random() * 2) + 3; // 3-4 bandits instead of 2-3
+                for (let i = 0; i < count; i++) {
+                    rearPatrolEnemies.push({
+                        type: 'horseman', // Changed to horseback
+                        x: cameraOffset - (i * 90) - 450,
+                        y: GROUND_Y - 42,
+                        speed: player.speed + 0.8
+                    });
+                }
+            }
+        }
+
+        function stopRearPatrol() {
+            rearPatrolActive = false;
+            warningLabel.style.display = 'none';
+            rearPatrolEnemies = [];
+            if (storedEnemies.length > 0) {
+                // Do not respawn enemies that are too close to the player
+                enemies = storedEnemies.filter(en => Math.abs(en.x - player.x) > 250);
+                storedEnemies = [];
+            }
+        }
+
+        function mountCamel() {
+            player.mounted = true;
+            player.speed += 2; // Was 3, significantly re-balanced down
+            player.width = 48;
+            player.y = GROUND_Y - 45;
+        }
+
+        function dismountCamel() {
+            if (!player.mounted) return;
+            player.mounted = false;
+            player.speed -= 2;
+            player.width = 42;
+            player.y = GROUND_Y - 42;
+        }
+
+        function showDialogue(event) {
+            isPaused = true;
+            ui.style.display = 'block';
+            dialogueText.innerText = event.text;
+            optionsContainer.innerHTML = '';
+
+            if (rearPatrolActive) { stopRearPatrol(); }
+
+            event.options.forEach(opt => {
+                const btn = document.createElement('div');
+                btn.className = 'menu-option';
+                btn.innerText = opt.text;
+                btn.onclick = () => handleChoice(opt, event);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleChoice(option, event) {
+            dialogueText.innerText = option.msg;
+            optionsContainer.innerHTML = '';
+
+            const nextBtn = document.createElement('div');
+            nextBtn.className = 'menu-option w-full';
+            nextBtn.innerText = option.result === 'VICTORY' ? "Finish Game" : "Continue Journey...";
+            nextBtn.onclick = () => {
+                if (option.result === 'AMBUSH') {
+                    resumeGame();
+                    triggerAmbush();
+                } else if (option.result === 'VICTORY') {
+                    dismountCamel();
+                    events.push({ x: player.x, id: 'CAMEL_KNEEL', type: 'NONE', triggered: true });
+                    updateObjective("The Hijrah is Complete!");
+                    resumeGame();
+                    triggerVictory(); // Instantly show end screen
+                } else if (option.result === 'CAVE_SAFE') {
+                    teleportToCave();
+                    updateObjective(event.nextObj);
+                } else if (option.result === 'MOUNT') {
+                    mountCamel();
+                    updateObjective(event.nextObj);
+                    resumeGame();
+                } else if (option.result === 'DISMOUNT_GUIDE') {
+                    dismountCamel();
+                    updateObjective(event.nextObj);
+                    resumeGame();
+                } else if (option.result === 'DISMOUNT_REST') {
+                    dismountCamel();
+                    events.push({ x: player.x, id: 'CAMEL_IDLE', type: 'NONE', triggered: true });
+                    event.mosqueBuilt = true;
+                    updateObjective(event.nextObj);
+                    resumeGame();
+                } else if (option.result === 'START_SURAQA_CHASE') {
+                    suraqaChasing = true;
+                    if (rearPatrolActive) stopRearPatrol();
+                    warningLabel.innerText = "SURAQA IS CHASING YOU ON HORSEBACK! RUN!";
+                    warningLabel.style.display = 'block';
+                    updateObjective(event.nextObj);
+                    suraqaEnemy = { x: cameraOffset - 100, y: GROUND_Y - 42, speed: player.speed + 0.25 };
+
+                    if (storedEnemies.length === 0) {
+                        storedEnemies = [...enemies];
+                    }
+                    enemies = [];
+                    resumeGame();
+                } else if (option.result === 'SURAQA_SAFE') {
+                    suraqaChasing = false;
+                    warningLabel.style.display = 'none';
+                    updateObjective(event.nextObj);
+
+                    if (storedEnemies.length > 0) {
+                        enemies = [...storedEnemies];
+                        storedEnemies = [];
+                    }
+
+                    resumeGame();
+                } else if (option.result === 'SURAQA_CATCHES') {
+                    resumeGame();
+                    triggerGameOver("Suraqa overtook your camel and captured you!");
+                } else {
+                    if (option.result === 'HARDER') {
+                        player.speed -= 1.5;
+                    }
+                    updateObjective(event.nextObj);
+                    resumeGame();
+                }
+            };
+            optionsContainer.appendChild(nextBtn);
+        }
+
+        function updateObjective(text) {
+            if (text) {
+                objectiveTracker.innerText = "OBJECTIVE: " + text;
+                objectiveTracker.style.animation = "blink 1s 3";
+                setTimeout(() => objectiveTracker.style.animation = "none", 3000);
+            }
+        }
+
+        function triggerAmbush() {
+            isAmbushed = true;
+            player.isHidden = false;
+            enemies = [];
+            for (let i = 0; i < 8; i++) {
+                enemies.push({
+                    x: player.x + 600 + (i * 120),
+                    y: GROUND_Y - 45,
+                    speed: 7.5,
+                    range: 10000,
+                    startPos: 0,
+                    dir: -1
+                });
+            }
+        }
+
+        function teleportToCave() {
+            gameState = 'CAVE_SEQUENCE';
+            ui.style.display = 'none';
+            setTimeout(() => {
+                player.x += 100; // Step right out of the cave entrance 
+
+                // Spawn waiting camels right ahead
+                events.push({
+                    x: player.x + 180,
+                    id: 'WAITING_CAMELS',
+                    triggered: false,
+                    nextObj: "Continue through the Deep Desert",
+                    text: "You meet your hired guide, Abdullah bin Urayqit. He has kept his promise, bringing the prepared camels exactly 3 nights later.",
+                    options: [{ text: "Mount the Camel", result: 'MOUNT', msg: "You mount the camel. The journey into the deep desert begins!" }]
+                });
+
+                // Create a safe zone so a scout isn't camping the exit
+                enemies = enemies.filter(en => Math.abs(en.x - player.x) > 400);
+                day += 3;
+                document.getElementById('day-count').innerText = day;
+                locName.innerText = "Leaving Mount Thawr";
+                gameState = 'PLAYING';
+                resumeGame();
+            }, 3000);
+        }
+
+        function resumeGame() {
+            ui.style.display = 'none';
+            warningLabel.style.display = 'none';
+            isPaused = false;
+            interactionActive = false;
+            // Clear standard enemies around player so they aren't unfairly caught directly out of dialogue
+            enemies = enemies.filter(en => Math.abs(en.x - player.x) > 600);
+        }
+
+        function resetGame() { location.reload(); }
+
+        const keys = {};
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            // Break visibility toggle if currently being aggressively chased by Suraqa
+            if (e.code === 'KeyH' && !isPaused && !isAmbushed && !suraqaChasing) {
+                const nearRock = hidingSpots.some(s => player.x > s.x - 40 && player.x < s.x + 130);
+                if (nearRock) {
+                    player.isHidden = !player.isHidden;
+                } else {
+                    player.isHidden = false;
+                }
+            }
+        });
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        function update() {
+            if (isPaused || gameState !== 'PLAYING') return;
+
+            const speed = player.speed;
+
+            if (!player.isHidden) {
+                if (keys['ArrowRight']) player.x += speed;
+                if (keys['ArrowLeft']) player.x -= speed;
+            }
+
+            if (keys['ArrowRight'] || keys['ArrowLeft']) player.isHidden = false;
+
+            if (player.isHidden) {
+                stealthMeter.innerText = "SAFE / HIDDEN";
+                stealthMeter.className = "stealth-safe";
+            } else {
+                stealthMeter.innerText = isAmbushed ? "COMPROMISED" : "VISIBLE";
+                stealthMeter.className = isAmbushed ? "stealth-alert" : "stealth-danger";
+            }
+
+            if (player.x < 0) player.x = 0;
+            if (player.x > 300) cameraOffset = player.x - 300;
+
+            if (player.x > 33000) locName.innerText = "Madinah";
+            else if (player.x > 8000) locName.innerText = "Deep Desert";
+            else if (player.x > 3000) locName.innerText = "Leaving Makkah";
+
+            // Random Encounter Logic
+            if (player.x > 8000 && !interactionActive && !rearPatrolActive && !isAmbushed && !suraqaChasing && player.x < 31000) {
+                banditTimer++;
+                // Roughly randomly every ~1000 - 2500 ticks
+                if (banditTimer > 1000 + Math.random() * 1500) {
+                    banditTimer = 0;
+                    startRandomEncounter();
+                }
+            }
+
+            // Suraqa Chase Logic
+            if (suraqaChasing && !interactionActive) {
+                suraqaEnemy.x += suraqaEnemy.speed;
+                // Since hiding is disabled during the chase, we can remove the !player.isHidden check
+                if (suraqaEnemy.x > player.x - 40) {
+                    triggerGameOver("Suraqa bin Malik caught you on his horse!");
+                }
+            }
+
+            events.forEach(ev => {
+                if (Math.abs(player.x - ev.x) < 60 && !ev.triggered && !interactionActive) {
+                    ev.triggered = true;
+                    interactionActive = true;
+                    player.isHidden = false;
+                    showDialogue(ev);
+                }
+            });
+
+            if (rearPatrolActive) {
+                let scoutsLeftScreen = true;
+
+                rearPatrolEnemies.forEach(en => {
+                    en.x += en.speed;
+                    if (en.x < cameraOffset + 800) { scoutsLeftScreen = false; }
+                    if (!player.isHidden) {
+                        if (player.x > en.x - 30 && player.x < en.x + 48) {
+                            triggerGameOver("The desert bandits caught you!");
+                        }
+                    }
+                });
+
+                if (scoutsLeftScreen) { warningLabel.style.display = 'none'; }
+                if (rearPatrolEnemies.every(en => en.x > cameraOffset + 1200)) { stopRearPatrol(); }
+            }
+
+            if (scoutsActive && !interactionActive && !rearPatrolActive) {
+                enemies.forEach(en => {
+                    en.x += en.speed * en.dir;
+                    if (!isAmbushed) {
+                        if (en.x > en.startPos + en.range) en.dir = -1;
+                        if (en.x < en.startPos - en.range) en.dir = 1;
+                    }
+
+                    if (!player.isHidden) {
+                        if (player.x > en.x - 30 && player.x < en.x + 42) {
+                            triggerGameOver("A Quraysh scout spotted you!");
+                        }
+                    }
+                });
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+            if (gameState === 'CAVE_SEQUENCE') {
+                ctx.fillStyle = '#111';
+                ctx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+                ctx.fillStyle = '#fff';
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 16px Arial';
+                ctx.fillText("THREE DAYS IN THE CAVE OF THAWR...", gameCanvas.width / 2, 220);
+                ctx.fillText("PROTECTED BY DIVINE MIRACLES.", gameCanvas.width / 2, 260);
+                return;
+            }
+
+            ctx.save();
+            ctx.translate(-cameraOffset, 0);
+
+            // Dynamic Time-of-Day Sky
+            if (isAmbushed) {
+                ctx.fillStyle = '#553333';
+            } else if (player.x <= 8000 || gameState === 'CAVE_SEQUENCE') { // Nighttime up to Thawr
+                ctx.fillStyle = '#0f172a';
+            } else { // Daytime after the 3 nights in the cave
+                ctx.fillStyle = '#87cefa';
+            }
+            ctx.fillRect(cameraOffset, 0, gameCanvas.width, gameCanvas.height);
+
+            drawDunes();
+            drawMakkah();
+
+            hidingSpots.forEach(s => {
+                if (s.x > cameraOffset - 300 && s.x < cameraOffset + 1100) {
+                    drawHidingSpot(s.x, s.y);
+                }
+            });
+
+            events.forEach(ev => {
+                if (ev.x < cameraOffset - 1500 || ev.x > cameraOffset + 1500) return;
+                
+                if (ev.type === 'CAVE') drawCave(ev.x, GROUND_Y);
+                else if (ev.type === 'TENT') drawTent(ev.x, GROUND_Y);
+                else if (ev.id === 'WIN') {
+                    for (let i = 0; i < 15; i++) {
+                        drawPalmTree(ev.x - 200 + (i * 80), GROUND_Y);
+                    }
+                    drawVillage(ev.x - 100, GROUND_Y);
+                    drawVillage(ev.x + 200, GROUND_Y);
+                    drawVillage(ev.x + 500, GROUND_Y);
+                } else if (ev.id === 'QUBA') {
+                    drawVillage(ev.x, GROUND_Y);
+                    drawVillage(ev.x - 350, GROUND_Y);
+                    drawVillage(ev.x + 350, GROUND_Y);
+                    if (ev.mosqueBuilt) {
+                        drawMosque(ev.x, GROUND_Y);
+                    }
+                }
+
+                // Draw Specific Checkpoint Sprites
+                if (!ev.triggered) {
+                    if (ev.id === 'HOUSE_DEPARTURE') {
+                        drawSprite('enemy_walk1', ev.x - 30, GROUND_Y - 45);
+                        drawSprite('enemy_walk1', ev.x + 30, GROUND_Y - 45);
+                    } else if (ev.id === 'MEET_ABU_BAKR') {
+                        drawAbuBakrHouse(ev.x, GROUND_Y);
+                        drawSprite('abu_bakr', ev.x + 30, GROUND_Y - 42); // Step Abu Bakr out to exactly the right of the door
+                    } else if (ev.id === 'WAITING_CAMELS') {
+                        drawSprite('enemy_walk1', ev.x - 30, GROUND_Y - 45); // Abdullah bin Urayqit
+                        drawSprite('camel_idle', ev.x, GROUND_Y - 30);
+                        drawSprite('camel_idle', ev.x + 50, GROUND_Y - 30);
+                    } else if (ev.id === 'LEAVE_QUBA') {
+                        drawSprite('camel_idle', ev.x, GROUND_Y - 30);
+                    } else if (ev.id === 'BURAIDA') {
+                        drawSprite('enemy_walk1', ev.x, GROUND_Y - 45, true);
+                        drawSprite('enemy_walk1', ev.x + 40, GROUND_Y - 45, true);
+                        drawSprite('enemy_walk1', ev.x + 80, GROUND_Y - 45, true);
+                    }
+                }
+
+                // Draw left behind camel sprites
+                if (ev.id === 'CAMEL_IDLE' || ev.id === 'CAMEL_KNEEL') {
+                    drawSprite('camel_idle', ev.x - 40, GROUND_Y - 30);
+                }
+            });
+
+            // Walking Animation Logic
+            const frameToggle = Math.floor(Date.now() / 150) % 2 === 0;
+            // Calculate movement animations based on position
+            const playerWalking = (keys['ArrowRight'] || keys['ArrowLeft']);
+            const playerFrame = playerWalking ? (Math.floor(player.x / 30) % 2 === 0 ? '1' : '2') : '1';
+
+            if (!rearPatrolActive) {
+                enemies.forEach(en => {
+                    const flip = en.dir === -1;
+                    const enFrame = Math.floor(Math.abs(en.x) / 30) % 2 === 0 ? '1' : '2';
+                    drawSprite(`enemy_walk${enFrame}`, en.x, en.y, flip);
+                });
+            } else {
+                rearPatrolEnemies.forEach(en => {
+                    const enFrame = Math.floor(Math.abs(en.x) / 30) % 2 === 0 ? '1' : '2';
+                    const baseKey = en.type === 'horseman' ? 'horseman_walk' : 'enemy_walk';
+                    drawSprite(`${baseKey}${enFrame}`, en.x, en.y, false);
+                });
+            }
+
+            // Draw Suraqa
+            if (suraqaChasing) {
+                const enFrame = Math.floor(Math.abs(suraqaEnemy.x) / 30) % 2 === 0 ? '1' : '2';
+                drawSprite(`horseman_walk${enFrame}`, suraqaEnemy.x, suraqaEnemy.y, false);
+            }
+
+            // Draw Player
+            const basePlayerKey = player.mounted ? 'player_camel_walk' : 'player_walk';
+            drawSprite(`${basePlayerKey}${playerFrame}`, player.x, player.y, keys['ArrowLeft']);
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+
+</html>
